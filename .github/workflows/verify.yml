@@ -1,15 +1,12 @@
-name: Verify reference
+name: Compile learning starter
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches: [starter]
 permissions:
   contents: read
 jobs:
-  verify:
+  compile:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,8 +14,5 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      # Use the same real infrastructure as the developer (not H2).
-      - run: docker compose up -d --wait postgres
-      - run: mvn --batch-mode --no-transfer-progress verify
-      - if: always()
-        run: docker compose down -v
+      # Starter intentionally has unimplemented methods; compile tests but do not run.
+      - run: mvn --batch-mode --no-transfer-progress -DskipTests package

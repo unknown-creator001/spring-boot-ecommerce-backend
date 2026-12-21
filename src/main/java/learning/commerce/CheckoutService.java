@@ -23,8 +23,8 @@ public class CheckoutService {
 
     @Transactional
     public Product createProduct(CreateProduct input) {
-        return repo.insertProduct(new Product(UUID.randomUUID(),input.sku().toUpperCase(Locale.ROOT),
-                input.name().strip(),input.price().setScale(2,RoundingMode.UNNECESSARY),input.stock()));
+        // TODO milestone 1: normalize SKU, price and name; insert and return product.
+        throw new UnsupportedOperationException("TODO create product");
     }
 
     @Transactional(readOnly=true)
@@ -41,32 +41,9 @@ public class CheckoutService {
      */
     @Transactional
     public Placement place(String key,CreateOrder request) {
-        validateKey(key);
-        List<OrderItem> items=canonicalItems(request.items());
-        String fingerprint=fingerprint(request.customerRef(),items);
-        UUID orderId=UUID.randomUUID();
-
-        // Claim FIRST. PostgreSQL's unique constraint serializes same-key contenders.
-        // Under READ COMMITTED a losing insert sees the winning row in the next SELECT.
-        if(!repo.claim(orderId,key,fingerprint,request.customerRef())) {
-            var previous=repo.existing(key);
-            if(!previous.fingerprint().equals(fingerprint)) throw ApiException.conflict("Idempotency key has a different payload.");
-            return new Placement(requireOrder(previous.id()),true);
-        }
-
-        BigDecimal total=BigDecimal.ZERO.setScale(2);
-        // Sorting by ID gives all concurrent checkouts a consistent lock order.
-        // If a later item fails, the transaction also rolls back earlier reservations.
-        for(OrderItem item:items) {
-            Product product=repo.lockProduct(item.productId())
-                    .orElseThrow(()->ApiException.missing("Product not found."));
-            if(item.quantity()>product.stock()) throw ApiException.conflict("Insufficient stock for "+product.sku());
-            repo.reserve(product.id(),item.quantity());
-            repo.insertLine(orderId,new Line(product.id(),item.quantity(),product.price()));
-            total=total.add(product.price().multiply(BigDecimal.valueOf(item.quantity())));
-        }
-        repo.updateTotal(orderId,total);
-        return new Placement(requireOrder(orderId),false);
+        // TODO milestones 2–3: validate, canonicalize, claim, handle replay; lock sorted products,
+        // reserve stock, snapshot price, compute total. Keep every write in this transaction.
+        throw new UnsupportedOperationException("TODO transactional checkout");
     }
 
     @Transactional(readOnly=true)
